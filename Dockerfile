@@ -1,4 +1,4 @@
-FROM ghcr.io/games-on-whales/wolf:latest
+FROM ghcr.io/games-on-whales/wolf:stable
 
 USER root
 
