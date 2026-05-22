@@ -121,9 +121,7 @@ start_pulse() {
         log "PulseAudio already running"
         return 0
     fi
-    pulseaudio --start --disallow-exit --exit-idle-time=-1 --system 2>/dev/null || {
-        pulseaudio --start --disallow-exit --exit-idle-time=-1
-    }
+    pulseaudio --start --disallow-exit --exit-idle-time=-1 2>/dev/null || true
     log "PulseAudio started"
 }
 
@@ -217,7 +215,7 @@ EOF
             touch /home/user/.config/sunshine/.sunshine_creds || true
     fi
 
-    chown -R user:user /home/user/.config/sunshine 2>/dev/null || true
+    chown -R 1001:1001 /home/user/.config/sunshine 2>/dev/null || true
 
     sunshine &
     sleep 3
@@ -249,8 +247,12 @@ while true; do
         start_xorg
     fi
     if ! pgrep -x "sunshine" >/dev/null 2>&1; then
-        log "Sunshine died, restarting..."
-        start_sunshine
+        if ! command -v sunshine &>/dev/null; then
+            log "Sunshine binary not installed — not attempting restart"
+        else
+            log "Sunshine died, restarting..."
+            start_sunshine
+        fi
     fi
     sleep 5
 done

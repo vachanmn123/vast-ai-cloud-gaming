@@ -1,5 +1,7 @@
 #!/bin/bash
 # WireGuard setup — runs before Supervisor at boot step 30
+# NOTE: Requires NET_ADMIN capability. On Vast.ai, this may not be available.
+#       If WireGuard fails, use SSH tunneling or the Instance Portal instead.
 
 if [ -z "$WG_CONF_BASE64" ] && [ -z "$WG_CONF" ]; then
     return 0
@@ -23,4 +25,15 @@ elif [ -n "$WG_CONF" ]; then
 fi
 
 chmod 600 "/etc/wireguard/${WG_IFACE}.conf"
-wg-quick up "$WG_IFACE" && echo "WireGuard interface $WG_IFACE is up"
+
+# Try to bring up WireGuard
+if wg-quick up "$WG_IFACE" 2>&1; then
+    echo "WireGuard interface $WG_IFACE is up"
+else
+    echo "---"
+    echo "WARNING: WireGuard failed to start."
+    echo "This container lacks NET_ADMIN capability."
+    echo "Use SSH tunnels or the Instance Portal to access services instead:"
+    echo "  ssh -L 47989:localhost:47989 -p <ssh-port> user@<host-ip>"
+    echo "---"
+fi

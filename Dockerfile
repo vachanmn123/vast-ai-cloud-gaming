@@ -19,25 +19,30 @@ RUN apt-get update && apt-get install -y \
     libxcb-shm0 libxcb-keysyms1 libxcb-randr0 libxcb-xfixes0 \
     libegl1 libgl1 libgles2 libglvnd0 \
     libopus0 libevdev2 libudev1 \
-    libboost-thread-dev libboost-filesystem-dev libboost-log-dev \
-    libminiupnpc-dev libnatpmp-dev \
+    libboost-thread1.74.0 libboost-filesystem1.74.0 libboost-log1.74.0 \
+    libminiupnpc17 libnatpmp1 \
     libxtst6 libglu1-mesa libpulse0 \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Install Steam (pulls in i386 dependencies)
+# Install Steam
 RUN curl -sqL "https://repo.steampowered.com/steam/archive/stable/steam_latest.deb" \
     -o /tmp/steam.deb && \
-    apt-get install -y /tmp/steam.deb 2>/dev/null; \
-    apt-get install -f -y; \
-    rm -f /tmp/steam.deb
+    dpkg -i /tmp/steam.deb 2>&1 || true; \
+    apt-get update && apt-get install -f -y; \
+    rm -f /tmp/steam.deb && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Install Sunshine (streaming server)
+# Install Sunshine
 ARG SUNSHINE_VERSION=v2026.516.143833
 RUN curl -sL "https://github.com/LizardByte/Sunshine/releases/download/${SUNSHINE_VERSION}/sunshine-ubuntu-22.04-amd64.deb" \
     -o /tmp/sunshine.deb && \
-    apt-get install -y /tmp/sunshine.deb 2>/dev/null; \
-    apt-get install -f -y; \
-    rm -f /tmp/sunshine.deb
+    dpkg -i /tmp/sunshine.deb 2>&1 || true; \
+    apt-get update && apt-get install -f -y; \
+    rm -f /tmp/sunshine.deb && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# VERIFY: Sunshine binary must exist
+RUN which sunshine || (echo "ERROR: sunshine binary not found!" && exit 1)
 
 # Grant user access to GPU, audio, input devices
 RUN usermod -aG video,render,audio,pulse,input,plugdev user 2>/dev/null || true
@@ -53,6 +58,10 @@ RUN chmod +x /opt/supervisor-scripts/gaming-desktop.sh
 RUN mkdir -p /etc/vast_boot.d
 COPY scripts/30-wireguard.sh /etc/vast_boot.d/30-wireguard.sh
 RUN chmod +x /etc/vast_boot.d/30-wireguard.sh
+
+# --- SSH public key injection for user account (step 28, every boot) ---
+COPY scripts/28-user-ssh-key.sh /etc/vast_boot.d/28-user-ssh-key.sh
+RUN chmod +x /etc/vast_boot.d/28-user-ssh-key.sh
 
 # --- First-boot: Sunshine default config ---
 RUN mkdir -p /etc/vast_boot.d/first_boot
