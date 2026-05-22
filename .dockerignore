@@ -1,4 +1,5 @@
-wolf/
 .git/
 .github/
 *.md
+.gitignore
+.dockerignore
